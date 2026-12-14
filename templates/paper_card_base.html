@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>PaperCard — Paper Editorial Base Template</title>
+  <style>
+    :root {
+      --bg-paper: #FAF9F6;
+      --bg-card: #FFFFFF;
+      --bg-callout: #EFECE6;
+      --ink-primary: #141413;
+      --ink-secondary: #4A4742;
+      --ink-muted: #6B665F;
+      --border-soft: #E5E2DC;
+      --accent-primary: #1B6B4A;
+      --accent-secondary: #C45D28;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 540px;
+      height: 720px;
+      overflow: hidden;
+      font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      background: var(--bg-paper);
+    }
+    .card {
+      width: 540px;
+      height: 720px;
+      padding: 16px 20px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: var(--bg-paper);
+      color: var(--ink-primary);
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      color: var(--ink-muted);
+      padding-bottom: 6px;
+      border-bottom: 1.5px solid var(--border-soft);
+      flex-shrink: 0;
+    }
+    .mono {
+      font-family: "Cascadia Mono", "Consolas", ui-monospace, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .head-block { flex-shrink: 0; }
+    .headline {
+      font-size: 26px;
+      font-weight: 800;
+      line-height: 1.22;
+      letter-spacing: -0.3px;
+      color: var(--ink-primary);
+    }
+    .sub {
+      font-size: 14px;
+      line-height: 1.46;
+      color: var(--ink-secondary);
+      margin-top: 4px;
+    }
+    .tldr, .takeaway {
+      background: var(--bg-callout);
+      border-left: 4px solid var(--accent-primary);
+      padding: 9px 12px;
+      border-radius: 0 6px 6px 0;
+      font-size: 13.5px;
+      line-height: 1.48;
+      color: var(--ink-primary);
+      flex-shrink: 0;
+    }
+    .takeaway.accent { border-left-color: var(--accent-secondary); }
+    .takeaway.neutral { border-left-color: var(--ink-primary); }
+    .box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 7px;
+      padding: 11px 13px;
+    }
+    .img-box {
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid #DCD9D2;
+      background: var(--ink-primary);
+      position: relative;
+    }
+    .img-box img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .img-cap {
+      position: absolute;
+      left: 7px;
+      bottom: 7px;
+      background: rgba(17, 18, 20, 0.84);
+      color: var(--bg-paper);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 4px;
+    }
+    .colophon {
+      margin-top: auto;
+      padding-top: 7px;
+      border-top: 1px solid var(--border-soft);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: #7A756D;
+      flex-shrink: 0;
+    }
+    .brand-mark { display: inline-flex; align-items: center; gap: 6px; }
+    .brand-text {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      color: var(--ink-primary);
+    }
+    .brand-tag {
+      font-size: 11px;
+      color: #7A756D;
+      padding-left: 6px;
+      border-left: 1px solid #D6D3CC;
+    }
+  </style>
+</head>
+<body>
+  <div id="mount"></div>
+  <script>
+    // Brand configuration — override per workspace or from brand.json
+    const BRAND = {
+      name: "Your Brand",
+      tag: "AI Notes",
+      // Optional inline SVG markup; when empty, renders clean typographic brand mark
+      logoSvg: "",
+    };
+
+    const SOURCE_TITLE = "Paper or Project Original Title";
+
+    function brandMarkHTML() {
+      const logo = BRAND.logoSvg
+        ? BRAND.logoSvg
+        : `<span class="brand-text">${BRAND.name}</span>`;
+      const tag = BRAND.tag ? `<span class="brand-tag">${BRAND.tag}</span>` : "";
+      return `<div class="brand-mark">${logo}${tag}</div>`;
+    }
+
+    function colophon(rightText = SOURCE_TITLE) {
+      return `
+        <div class="colophon">
+          ${brandMarkHTML()}
+          <span>${rightText}</span>
+        </div>
+      `;
+    }
+
+    const cards = {
+      1: `
+        <div class="card">
+          <div class="topbar"><span>VENUE · LAB / AUTHORS</span><span class="mono">01 / 06</span></div>
+          <div class="head-block">
+            <div style="font-size:12px; font-weight:800; color:var(--accent-primary); letter-spacing:1px;">
+              TOPIC · HIGHLIGHT
+            </div>
+            <div class="headline" style="font-size:31px; margin-top:5px;">论文或开源项目核心问题？</div>
+            <div class="sub">一句话客观交代作者团队、研究对象与核心方法（保持第三人称）。</div>
+          </div>
+          <div class="tldr">
+            <div class="mono" style="font-size:11.5px; font-weight:800; color:var(--accent-primary); margin-bottom:3px;">TL;DR</div>
+            两行核心结论，让读者不左滑即可抓到全文价值。
+          </div>
+          <div class="box" style="flex:1; min-height:0; display:flex; align-items:center; justify-content:center; color:#7A756D; font-size:14px;">
+            放置原论文 Teaser / 2×2 实景原图拼接
+          </div>
+          ${colophon('<span class="mono" style="color:var(--accent-primary); font-size:12px; font-weight:700;">左滑查看 6 张解读 →</span>')}
+        </div>
+      `
+    };
+
+    const id = Number(new URLSearchParams(location.search).get('card') || 1);
+    document.getElementById('mount').innerHTML = cards[id] || cards[1];
+  </script>
+</body>
+</html>

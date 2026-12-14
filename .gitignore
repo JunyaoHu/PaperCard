@@ -1,0 +1,13 @@
+# OS & editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+*.code-workspace
+
+# Local personal brand overrides & workspace-specific rules
+brand.json
+AGENTS.md
+
+# Temp browser profiles / logs
+*.log
+.tmp/

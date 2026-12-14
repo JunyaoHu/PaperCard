@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>Code2Image Master — Vision AIGC Cards</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 540px;
+      height: 720px;
+      overflow: hidden;
+      font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      background: #FAF9F6;
+    }
+    .card {
+      width: 540px;
+      height: 720px;
+      padding: 16px 20px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+      background: #FAF9F6;
+      color: #141413;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      color: #6B665F;
+      padding-bottom: 6px;
+      border-bottom: 1.5px solid #E5E2DC;
+      flex-shrink: 0;
+    }
+    .mono {
+      font-family: "Cascadia Mono", "Consolas", ui-monospace, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .head-block {
+      flex-shrink: 0;
+    }
+    .headline {
+      font-size: 26px;
+      font-weight: 800;
+      line-height: 1.22;
+      letter-spacing: -0.3px;
+      color: #141413;
+    }
+    .sub {
+      font-size: 14px;
+      line-height: 1.46;
+      color: #4A4742;
+      margin-top: 4px;
+    }
+    .kw-row {
+      display: flex;
+      gap: 7px;
+      margin-top: 7px;
+      flex-wrap: wrap;
+    }
+    .kw {
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 4px;
+      border: 1px solid #D6D3CC;
+      color: #292724;
+      background: #FFFFFF;
+    }
+    .kw.code {
+      border-color: #B7D7C8;
+      color: #15593C;
+      background: #EEF6F2;
+    }
+    .kw.accent {
+      border-color: #EBC8B6;
+      color: #A84A1A;
+      background: #FDF3ED;
+    }
+    .img-box {
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid #DCD9D2;
+      background: #141413;
+      position: relative;
+    }
+    .img-box img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .img-cap {
+      position: absolute;
+      left: 7px;
+      bottom: 7px;
+      background: rgba(17, 18, 20, 0.84);
+      color: #FAF9F6;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 4px;
+    }
+    .img-cap.top {
+      top: 7px;
+      bottom: auto;
+    }
+    .colophon {
+      margin-top: auto;
+      padding-top: 7px;
+      border-top: 1px solid #E5E2DC;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: #7A756D;
+      line-height: 1.3;
+      flex-shrink: 0;
+    }
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .brand-tag {
+      font-size: 11px;
+      color: #7A756D;
+      padding-left: 6px;
+      border-left: 1px solid #D6D3CC;
+    }
+    .takeaway {
+      background: #EFECE6;
+      border-left: 4px solid #1B6B4A;
+      padding: 9px 12px;
+      font-size: 13.5px;
+      line-height: 1.46;
+      color: #1C1917;
+      border-radius: 0 5px 5px 0;
+      flex-shrink: 0;
+    }
+    .takeaway.accent {
+      border-left-color: #C45D28;
+    }
+    .takeaway.neutral {
+      border-left-color: #141413;
+    }
+    .box {
+      background: #FFFFFF;
+      border: 1px solid #E5E2DC;
+      border-radius: 7px;
+      padding: 11px 13px;
+    }
+    .art-card {
+      background: #FFFFFF;
+      border: 1px solid #E5E2DC;
+      border-radius: 7px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .art-card .art-img {
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      background: #141413;
+    }
+    .art-card .art-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .art-card .art-meta {
+      padding: 6px 9px;
+      flex-shrink: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+    }
+    .art-style {
+      font-size: 13px;
+      font-weight: 800;
+      color: #141413;
+      white-space: nowrap;
+    }
+    .art-title {
+      font-size: 11.5px;
+      color: #5E5A54;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .comp-card {
+      background: #FFFFFF;
+      border: 1px solid #E5E2DC;
+      border-radius: 7px;
+      padding: 7px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-height: 0;
+    }
+    .comp-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-shrink: 0;
+    }
+    .comp-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #141413;
+    }
+    .comp-en {
+      font-size: 11px;
+      font-weight: 700;
+      color: #1B6B4A;
+    }
+    .comp-img-wrap {
+      flex: 1;
+      min-height: 0;
+      border-radius: 4px;
+      overflow: hidden;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .comp-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .comp-desc {
+      font-size: 12px;
+      color: #4A4742;
+      line-height: 1.35;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <div id="mount"></div>
+
+  <script>
+    const M = './media/';
+    const PROJECT_TITLE = 'Code2Image Master';
+
+    const P_VISION = "M5.0 4.5L4.1 5.0L4.7 6.0L114.0 119.0L115.0 119.3L131.3 6.0L131.0 4.5ZM160.0 4.8L157.0 5.7L153.5 9.0L151.2 22.0L152.0 22.9L168.0 22.9L170.0 22.4L173.2 19.0L175.3 5.0ZM274.0 4.8L271.0 5.8L267.7 9.0L265.6 21.0L266.0 22.9L282.0 22.9L284.9 22.0L287.0 19.8L288.1 17.0L289.5 5.0ZM213.0 28.7L205.0 30.9L196.5 36.0L191.0 42.0L186.7 51.0L186.0 57.0L186.7 63.0L188.6 68.0L191.0 71.5L196.0 76.1L212.0 84.6L215.8 89.0L215.4 93.0L214.2 95.0L212.0 97.3L210.0 98.2L204.0 99.2L195.0 97.7L189.0 97.7L185.0 99.9L181.9 103.0L178.7 110.0L179.7 112.0L186.0 116.0L194.0 118.2L202.0 118.8L211.0 118.2L215.0 117.3L224.0 113.3L229.3 109.0L234.3 103.0L238.4 93.0L238.9 83.0L238.3 80.0L235.2 74.0L228.9 68.0L211.0 58.1L209.3 56.0L208.8 53.0L211.0 48.9L215.0 46.8L218.0 46.4L229.0 48.6L232.0 48.3L234.0 47.2L238.4 42.0L241.2 35.0L234.0 30.6L231.0 29.7L225.0 28.6ZM337.0 28.9L329.0 30.7L322.0 33.8L316.0 37.8L309.5 44.0L304.8 50.0L300.6 58.0L297.7 67.0L296.9 74.0L296.7 83.0L297.7 91.0L300.7 99.0L304.0 104.0L310.0 110.4L314.0 113.3L323.0 117.2L328.0 118.2L338.0 118.2L348.0 116.2L355.0 113.3L362.0 108.7L369.0 101.6L374.0 94.0L378.2 84.0L380.3 73.0L380.3 61.0L378.4 52.0L376.2 47.0L371.3 40.0L365.8 35.0L358.0 30.7L348.0 28.5ZM412.0 28.7L405.6 32.0L403.0 35.0L401.7 38.0L390.4 118.0L392.0 118.8L407.0 118.3L410.6 116.0L413.2 113.0L415.3 104.0L421.1 61.0L423.5 58.0L431.0 51.5L437.0 48.6L442.0 48.1L446.0 48.7L449.0 50.8L451.1 54.0L452.5 59.0L452.5 64.0L446.4 118.0L448.0 118.8L469.0 118.4L476.0 56.0L475.3 46.0L472.0 38.0L468.5 34.0L464.0 30.7L456.0 28.6L447.0 28.4L438.0 30.6L434.0 32.6L429.0 35.6L421.0 42.0L420.8 39.0L422.4 29.0ZM155.0 31.8L150.0 35.2L148.8 37.0L147.9 41.0L137.6 115.0L137.4 118.0L138.0 119.2L147.0 118.3L153.0 115.2L159.3 108.0L161.4 102.0L171.2 32.0L170.0 31.5ZM269.0 31.9L265.4 34.0L262.7 38.0L251.7 117.0L252.0 119.2L261.0 118.3L267.0 115.4L273.0 108.8L275.2 104.0L276.1 100.0L285.4 32.0L284.0 31.5ZM339.9 48.0L348.0 48.7L353.0 51.3L355.7 54.0L359.4 60.0L360.6 66.0L360.6 72.0L359.3 79.0L357.4 84.0L352.5 91.0L349.0 94.3L344.0 97.3L335.0 99.2L327.0 97.4L323.3 95.0L320.5 92.0L318.6 89.0L316.6 83.0L316.5 73.0L318.7 65.0L321.4 60.0L325.5 55.0L333.0 49.6Z";
+    const P_AIGC = "M614.0 6.7L610.0 8.6L607.2 11.0L604.7 16.0L590.8 114.0L590.5 118.0L591.0 118.5L604.0 118.5L608.0 117.4L613.6 113.0L615.3 110.0L616.1 107.0L630.1 8.0L630.0 7.0L629.0 6.6ZM696.0 6.9L686.0 8.8L674.0 13.7L666.0 18.6L658.5 25.0L651.9 33.0L646.7 42.0L642.6 53.0L640.7 62.0L639.7 70.0L639.9 81.0L642.6 93.0L646.7 101.0L652.1 107.0L661.0 113.4L666.0 115.5L676.0 118.1L693.0 118.7L706.0 117.3L714.0 115.4L726.0 111.1L727.3 107.0L734.2 61.0L733.5 58.0L732.0 56.0L729.0 55.4L700.0 55.4L696.0 56.6L693.5 59.0L690.8 68.0L690.4 71.0L691.0 71.9L710.0 71.9L710.5 73.0L706.3 97.0L701.0 99.4L695.0 100.3L688.0 100.2L682.0 99.4L677.0 97.4L672.0 94.3L668.8 91.0L665.6 86.0L663.8 81.0L662.7 75.0L662.7 67.0L663.7 59.0L665.6 52.0L670.8 42.0L679.0 33.0L682.0 30.6L688.0 27.6L694.0 25.7L700.0 24.9L712.0 25.4L725.0 28.9L729.0 28.3L731.6 27.0L734.7 24.0L737.4 18.0L737.6 16.0L736.0 14.9L725.0 9.7L718.0 7.6L709.0 6.8ZM804.0 6.9L794.0 8.8L785.0 11.6L776.0 15.9L765.0 23.9L756.4 33.0L751.5 41.0L747.5 51.0L745.7 60.0L745.6 74.0L746.8 82.0L751.0 92.9L756.4 101.0L764.0 108.2L772.0 113.1L780.0 116.2L790.0 118.3L802.0 118.5L814.0 117.3L829.0 113.4L836.0 110.5L837.3 109.0L836.5 103.0L834.7 100.0L830.0 96.0L827.0 94.8L822.0 94.7L812.0 97.2L801.0 98.4L790.0 97.2L783.0 94.4L780.0 92.4L774.7 87.0L770.7 79.0L769.4 69.0L770.6 58.0L772.7 52.0L775.5 47.0L785.0 35.8L793.0 30.8L802.0 27.8L811.0 26.5L823.0 26.5L833.0 27.4L837.0 26.4L840.0 24.6L843.4 21.0L846.3 12.0L846.0 10.3L845.0 9.7L828.0 6.8L817.0 6.4ZM576.0 7.8L490.9 117.0L489.5 119.0L490.0 119.5L560.0 119.5L560.9 119.0L576.3 9.0Z";
+
+    function brandLogoSVG(height = 12.5) {
+      const w = (height * 852 / 124).toFixed(1);
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 852 124" width="${w}" height="${height}" style="display:block; opacity:0.86;" fill="none"><path fill-rule="evenodd" fill="#7637FC" d="${P_VISION}"/><path fill-rule="evenodd" fill="#319184" d="${P_AIGC}"/></svg>`;
+    }
+
+    function colophonBar(rightText = PROJECT_TITLE) {
+      return `
+        <div class="colophon">
+          <div class="brand-mark">
+            ${brandLogoSVG(12.5)}
+            <span class="brand-tag">公众号</span>
+          </div>
+          <span>${rightText}</span>
+        </div>
+      `;
+    }
+
+    const cards = {
+      // CARD 1: 封面卡（标题 + 客观导语 + TL;DR + 2x2 原创作品满铺）
+      1: `
+        <div class="card">
+          <div class="topbar">
+            <span>OPEN SOURCE · AGENT SKILL</span>
+            <span class="mono">01 / 08</span>
+          </div>
+
+          <div class="head-block">
+            <div style="font-size:12px; font-weight:800; color:#1B6B4A; letter-spacing:1px;">
+              CORRER-ZHOU · CODE2IMAGE MASTER
+            </div>
+            <div class="headline" style="font-size:31px; line-height:1.2; margin-top:5px;">
+              写代码画水彩与 3D，<br/>还能打开工作台直接改？
+            </div>
+            <div class="sub" style="font-size:14px; margin-top:5px;">
+              开源项目 Code2Image Master 以 Skill 形态赋能 Coding Agent：集成 101 种画风、61 项工具、31 款字体与多轮视觉评审。
+            </div>
+          </div>
+
+          <div style="background:#EFECE6; border-left:4px solid #1B6B4A; padding:10px 13px; border-radius:0 6px 6px 0; flex-shrink:0;">
+            <div class="mono" style="font-size:11.5px; font-weight:800; color:#1B6B4A; letter-spacing:1px; margin-bottom:3px;">TL;DR</div>
+            <div style="font-size:13.8px; line-height:1.48; color:#141413;">
+              不靠扩散抽卡，而是用<strong>原生代码 + 物理计算 + 独立看图评审</strong>创作，画完还可在浏览器里直接改文字、移图层、调参数。
+            </div>
+          </div>
+
+          <div style="flex:1; display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; gap:9px; min-height:0;">
+            <div class="img-box">
+              <img src="${M}the-rice-fields-hold-the-sky.jpg" />
+              <span class="img-cap">水彩 · 稻田托住天空</span>
+            </div>
+            <div class="img-box">
+              <img src="${M}a-window-in-a-pitcher.jpg" />
+              <span class="img-cap">折射计算 · 水壶里的窗</span>
+            </div>
+            <div class="img-box">
+              <img src="${M}the-lotus-leaf-lets-go.jpg" />
+              <span class="img-cap">工笔重彩 · 荷叶将珠放下</span>
+            </div>
+            <div class="img-box">
+              <img src="${M}the-waystation-above-the-cloudline.jpg" />
+              <span class="img-cap">3D 场景 · 云海上的中转站</span>
+            </div>
+          </div>
+
+          ${colophonBar('<span class="mono" style="color:#1B6B4A; font-size:12px; font-weight:700;">左滑查看 8 张解读 →</span>')}
+        </div>
+      `,
+
+      // CARD 2: 草稿定章法，正稿多轮评审闭环
+      2: `
+        <div class="card">
+          <div class="topbar">
+            <span>01 · 创作与评审工作流</span>
+            <span class="mono">02 / 08</span>
+          </div>
+
+          <div class="head-block">
+            <div class="headline">草稿定章法，正稿几番推敲</div>
+            <div class="sub">先画双方案草稿，再由独立评审 Agent 看图定位问题，逐轮改稿复核。</div>
+          </div>
+
+          <!-- 4步主流程条 -->
+          <div style="display:grid; grid-template-columns:1fr auto 1fr auto 1fr auto 1fr; align-items:center; gap:4px; background:#FFFFFF; border:1px solid #E5E2DC; border-radius:7px; padding:8px 10px; text-align:center; flex-shrink:0;">
+            <div>
+              <div style="font-size:13px; font-weight:800; color:#141413;">草稿试构图</div>
+              <div style="font-size:11px; color:#6B665F; margin-top:1px;">双方案对比</div>
+            </div>
+            <div class="mono" style="color:#A8A29E; font-size:14px;">→</div>
+            <div>
+              <div style="font-size:13px; font-weight:800; color:#C45D28;">草稿评审</div>
+              <div style="font-size:11px; color:#6B665F; margin-top:1px;">独立 Agent 选向</div>
+            </div>
+            <div class="mono" style="color:#A8A29E; font-size:14px;">→</div>
+            <div>
+              <div style="font-size:13px; font-weight:800; color:#1B6B4A;">正稿精绘</div>
+              <div style="font-size:11px; color:#6B665F; margin-top:1px;">多轮看图修订</div>
+            </div>
+            <div class="mono" style="color:#A8A29E; font-size:14px;">→</div>
+            <div>
+              <div style="font-size:13px; font-weight:800; color:#141413;">完整交付</div>
+              <div style="font-size:11px; color:#6B665F; margin-top:1px;">成图+源码+工作台</div>
+            </div>
+          </div>
+
+          <!-- 真实草稿 vs 正稿对比（水彩《稻田托住天空》） -->
+          <div class="box" style="flex:1; display:flex; flex-direction:column; gap:8px; min-height:0;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-shrink:0;">
+              <span style="font-size:13.5px; font-weight:800; color:#141413;">实景演进：《稻田托住天空》草稿 → 正稿</span>
+              <span class="mono" style="font-size:11.5px; color:#1B6B4A; font-weight:700;">Watercolor</span>
+            </div>
+
+            <div style="flex:1; display:grid; grid-template-columns:1fr 1fr; gap:9px; min-height:0;">
+              <div style="display:flex; flex-direction:column; gap:5px; min-height:0;">
+                <div class="img-box" style="flex:1; min-height:0;">
+                  <img src="${M}draft-watercolor.png" style="object-position:60% center;" />
+                  <span class="img-cap top" style="background:rgba(196,93,40,0.9);">Draft · 草稿阶段</span>
+                </div>
+                <div style="font-size:12.5px; color:#4A4742; line-height:1.42;">
+                  先用简洁色块定好梯田曲线、白鹭落点、冷暖层次与透视关系，低成本验证构图。
+                </div>
+              </div>
+
+              <div style="display:flex; flex-direction:column; gap:5px; min-height:0;">
+                <div class="img-box" style="flex:1; min-height:0; border-color:#1B6B4A;">
+                  <img src="${M}the-rice-fields-hold-the-sky.jpg" style="object-position:60% center;" />
+                  <span class="img-cap top" style="background:rgba(27,107,74,0.92);">Final · 评审定稿</span>
+                </div>
+                <div style="font-size:12.5px; color:#4A4742; line-height:1.42;">
+                  经多轮独立看图复核，补齐晨雾晕染、田埂草丛、水面天光倒影与纸纹质感。
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 两处评审机制要点 -->
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:9px; flex-shrink:0;">
+            <div class="box" style="padding:10px 12px;">
+              <div style="font-size:13px; font-weight:800; color:#C45D28; margin-bottom:3px;">双回环独立评审</div>
+              <div style="font-size:12.5px; color:#4A4742; line-height:1.45;">
+                草稿与正稿各启用无先验偏见的独立评审子 Agent，随机打乱候选顺序盲评，只看真实像素结果。
+              </div>
+            </div>
+            <div class="box" style="padding:10px 12px;">
+              <div style="font-size:13px; font-weight:800; color:#1B6B4A; margin-bottom:3px;">先画透再接工作台</div>
+              <div style="font-size:12.5px; color:#4A4742; line-height:1.45;">
+                创作期专注原生代码绘形与修图，定稿后再注册可编辑图层与参数，避免工程壳子束缚画质。
+              </div>
+            </div>
+          </div>
+
+          <div class="takeaway">
+            <strong>设计要点：</strong>把“写代码能跑通”升级为“看图验画质”，每项硬伤未修复前不予验收交付。
+          </div>
+
+          ${colophonBar()}
+        </div>
+      `,
+
+      // CARD 3: 用计算塑造画面（6 项计算绘画前后实图对比）
+      3: `
+        <div class="card">
+          <div class="topbar">
+            <span>02 · 计算辅助绘画</span>
+            <span class="mono">03 / 08</span>
+          </div>
+
+          <div class="head-block">
+            <div class="headline">用计算塑造画面，而非凭空猜画</div>
+            <div class="sub">先算清 3D 机位、姿态、遮挡、阴影、形变与光学，再转入对应画风落笔。</div>
+          </div>
+
+          <div style="flex:1; display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr 1fr; gap:8px; min-height:0;">
+            <div class="comp-card">
+              <div class="comp-head">
+                <span class="comp-title">3D 场景试机位</span>
+                <span class="comp-en mono">3D CAMERA</span>
+              </div>
+              <div class="comp-img-wrap">
+                <img src="${M}comp-3d-camera.png" />
+              </div>
+              <div class="comp-desc">同一 3D 场景自由切视角，选出最佳构图</div>
+            </div>
+
+            <div class="comp-card">
+              <div class="comp-head">
+                <span class="comp-title">遮挡与深度关系</span>
+                <span class="comp-en mono">OCCLUSION</span>
+              </div>
+              <div class="comp-img-wrap">
+                <img src="${M}comp-occlusion.png" />
+              </div>
+              <div class="comp-desc">用深度计算判定爪子与罐体的前后遮挡</div>
+            </div>
+
+            <div class="comp-card">
+              <div class="comp-head">
+                <span class="comp-title">光照与几何投影</span>
+                <span class="comp-en mono">LIGHTING</span>
+              </div>
+              <div class="comp-img-wrap">
+                <img src="${M}comp-lighting.png" />
+              </div>
+              <div class="comp-desc">先算清阶梯与栏杆投影，再绘入淡彩画面</div>
+            </div>
+
+            <div class="comp-card">
+              <div class="comp-head">
+                <span class="comp-title">肢体逆运动学</span>
+                <span class="comp-en mono">LIMB IK</span>
+              </div>
+              <div class="comp-img-wrap">
+                <img src="${M}comp-limb-ik.png" />
+              </div>
+              <div class="comp-desc">由手足接触点与骨长反解自然人体关节</div>
+            </div>
+
+            <div class="comp-card">
+              <div class="comp-head">
+                <span class="comp-title">柔性形变仿真</span>
+                <span class="comp-en mono">DEFORMATION</span>
+              </div>
+              <div class="comp-img-wrap">
+                <img src="${M}comp-deformation.png" />
+              </div>
+              <div class="comp-desc">按风压网格推导帆面弯曲，转成木刻刀痕</div>
+            </div>
+
+            <div class="comp-card">
+              <div class="comp-head">
+                <span class="comp-title">透明折射追踪</span>
+                <span class="comp-en mono">REFRACTION</span>
+              </div>
+              <div class="comp-img-wrap">
+                <img src="${M}comp-refraction.png" />
+              </div>
+              <div class="comp-desc">追踪光线穿过玻璃与水的偏折及台面焦散</div>
+            </div>
+          </div>
+
+          <div class="takeaway accent">
+            <strong>结构优势：</strong>透视、阴影、手足落地与折射偏移由数学保证，大幅减少 AI 常见结构穿帮。
+          </div>
+
+          ${colophonBar()}
+        </div>
+      `,
+
+      // CARD 4: 101 种画风大赏（艺术绘画、版画与传统工艺）
+      4: `
+        <div class="card">
+          <div class="topbar">
+            <span>03 · 101 种画风（艺术与工艺篇）</span>
+            <span class="mono">04 / 08</span>
+          </div>
+
+          <div class="head-block">
+            <div class="headline">水彩、木刻、工笔螺钿，全由代码生成</div>
+            <div class="sub">10 大风格家族、101 张风格卡与原创 2K 作品，每幅均开源源码与复跑命令。</div>
+          </div>
+
+          <div style="flex:1; display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr 1fr; gap:9px; min-height:0;">
+            <div class="art-card">
+              <div class="art-img"><img src="${M}borrowed-hands.jpg" /></div>
+              <div class="art-meta">
+                <span class="art-style">石墨素描</span>
+                <span class="art-title">《借来的手》</span>
+              </div>
+            </div>
+
+            <div class="art-card">
+              <div class="art-img"><img src="${M}the-sail-comes-down.jpg" /></div>
+              <div class="art-meta">
+                <span class="art-style">木刻版画</span>
+                <span class="art-title">《降下风帆》</span>
+              </div>
+            </div>
+
+            <div class="art-card">
+              <div class="art-img"><img src="${M}the-clouds-leave-a-passage.jpg" /></div>
+              <div class="art-meta">
+                <span class="art-style">中国水墨</span>
+                <span class="art-title">《云开一径》</span>
+              </div>
+            </div>
+
+            <div class="art-card">
+              <div class="art-img"><img src="${M}the-lotus-leaf-lets-go.jpg" /></div>
+              <div class="art-meta">
+                <span class="art-style">工笔重彩</span>
+                <span class="art-title">《荷叶将珠放下》</span>
+              </div>
+            </div>
+
+            <div class="art-card">
+              <div class="art-img"><img src="${M}magnolia-at-midnight.jpg" /></div>
+              <div class="art-meta">
+                <span class="art-style">漆器螺钿</span>
+                <span class="art-title">《午夜玉兰》</span>
+              </div>
+            </div>
+
+            <div class="art-card">
+              <div class="art-img"><img src="${M}a-window-for-returning.jpg" /></div>
+              <div class="art-meta">
+                <span class="art-style">彩色玻璃</span>
+                <span class="art-title">《归航之窗》</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="takeaway">
+            <strong>风格卡设计：</strong>不只是形容词，每张卡均写明笔触规律、色层结构与看图质检清单，且支持跨风格混搭。
+          </div>
+
+          ${colophonBar()}
+        </div>
+      `,
+
+      // CARD 5: 101 种画风大赏（科研图表、工程图解、平面海报与程序艺术）
+      5: `
+        <div class="card">
+          <div class="topbar">
+            <span>04 · 101 种画风（科研与设计篇）</span>
+            <span class="mono">05 / 08</span>
+          </div>
+
+          <div class="head-block">
+            <div class="headline">科研图、剖视、海报与 3D 静物全覆盖</div>
+            <div class="sub">不止艺术插画，也能用代码直出精确标注的论文图表、工程图解与海报。</div>
+          </div>
+
+          <div style="flex:1; display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr 1fr; gap:9px; min-height:0;">
+            <div class="art-card">
+              <div class="art-img" style="background:#EEF2F3;"><img src="${M}how-much-evidence-fits.jpg" style="object-fit:contain;" /></div>
+              <div class="art-meta">
+                <span class="art-style" style="color:#1B6B4A;">科研结果图</span>
+                <span class="art-title">《多少证据才够？》</span>
+              </div>
+            </div>
+
+            <div class="art-card">
+              <div class="art-img" style="background:#0F2333;"><img src="${M}inside-the-last-lifeboat.jpg" style="object-fit:contain;" /></div>
+              <div class="art-meta">
+                <span class="art-style" style="color:#1B6B4A;">剖视图解</span>
+                <span class="art-title">《最后一艘救生艇》</span>
+              </div>
+            </div>
+
+            <div class="art-card">
+              <div class="art-img" style="background:#F2EFE6;"><img src="${M}a-watershed-in-morning-light.jpg" style="object-fit:contain;" /></div>
+              <div class="art-meta">
+                <span class="art-style" style="color:#1B6B4A;">地形晕渲图</span>
+                <span class="art-title">《塞兰分水岭》</span>
+              </div>
+            </div>
+
+            <div class="art-card">
+              <div class="art-img" style="background:#F6EDD7;"><img src="${M}at-the-edge-of-the-sky.jpg" style="object-fit:contain;" /></div>
+              <div class="art-meta">
+                <span class="art-style">Art Deco 海报</span>
+                <span class="art-title">《天幕边缘》</span>
+              </div>
+            </div>
+
+            <div class="art-card">
+              <div class="art-img"><img src="${M}the-after-hours-radio.jpg" /></div>
+              <div class="art-meta">
+                <span class="art-style">写实 3D 静物</span>
+                <span class="art-title">《深夜电台》</span>
+              </div>
+            </div>
+
+            <div class="art-card">
+              <div class="art-img"><img src="${M}every-landing-is-higher.jpg" /></div>
+              <div class="art-meta">
+                <span class="art-style">不可能几何</span>
+                <span class="art-title">《闭馆之后》</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="takeaway neutral">
+            <strong>实用价值：</strong>图表数值、文字排版与比例尺直接绑定源码数据，告别图像模型常见的“乱码文字”。
+          </div>
+
+          ${colophonBar()}
+        </div>
+      `,
+
+      // CARD 6: 交互式工作台（真实浏览器工作台截图 + 4项核心交互）
+      6: `
+        <div class="card">
+          <div class="topbar">
+            <span>05 · 交互式工作台</span>
+            <span class="mono">06 / 08</span>
+          </div>
+
+          <div class="head-block">
+            <div class="headline">画完不用重抽卡，浏览器直接改图</div>
+            <div class="sub">成图后一键呼出本地 Workbench，像设计软件一样直改作品并回传意见。</div>
+          </div>
+
+          <!-- 真实工作台截图 -->
+          <div style="background:#FFFFFF; border:1px solid #DCD9D2; border-radius:7px; padding:4px; flex-shrink:0;">
+            <div style="border-radius:4px; overflow:hidden; border:1px solid #ECEAE4; height:312px; background:#F8F9FA;">
+              <img src="${M}workbench-scientific-results.png" style="width:100%; height:100%; object-fit:contain; display:block;" />
+            </div>
+          </div>
+
+          <!-- 4项核心交互能力 -->
+          <div style="flex:1; display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; gap:8px; min-height:0;">
+            <div class="box" style="padding:9px 11px; display:flex; flex-direction:column; justify-content:center;">
+              <div style="font-size:13.5px; font-weight:800; color:#1B6B4A;">01 · 图层与文字直改</div>
+              <div style="font-size:12.5px; color:#4A4742; line-height:1.42; margin-top:3px;">选中独立文字或图像层，直接改文案、字体、字号、颜色与坐标。</div>
+            </div>
+
+            <div class="box" style="padding:9px 11px; display:flex; flex-direction:column; justify-content:center;">
+              <div style="font-size:13.5px; font-weight:800; color:#1B6B4A;">02 · 绘图参数实时调</div>
+              <div style="font-size:12.5px; color:#4A4742; line-height:1.42; margin-top:3px;">调节作品开放的参数控件，点击 Update 重新渲染并留存版本。</div>
+            </div>
+
+            <div class="box" style="padding:9px 11px; display:flex; flex-direction:column; justify-content:center;">
+              <div style="font-size:13.5px; font-weight:800; color:#C45D28;">03 · 画布批注交接</div>
+              <div style="font-size:12.5px; color:#4A4742; line-height:1.42; margin-top:3px;">点选或框选画面留批注，一键复制交接指令，让 Agent 精准改源码。</div>
+            </div>
+
+            <div class="box" style="padding:9px 11px; display:flex; flex-direction:column; justify-content:center;">
+              <div style="font-size:13.5px; font-weight:800; color:#141413;">04 · 版本对比与导出</div>
+              <div style="font-size:12.5px; color:#4A4742; line-height:1.42; margin-top:3px;">多版本并排核验改动效果，支持导出高清 PNG 或含源码复跑包的 ZIP。</div>
+            </div>
+          </div>
+
+          <div class="takeaway">
+            <strong>人机协同：</strong>小改动自己动手秒出结果，大改动圈选坐标交回 Agent，无需反复重生成整张图。
+          </div>
+
+          ${colophonBar()}
+        </div>
+      `,
+
+      // CARD 7: 61 项底层工具矩阵 + 31 款 8 语种字体
+      7: `
+        <div class="card">
+          <div class="topbar">
+            <span>06 · 底层工具与多语种字体</span>
+            <span class="mono">07 / 08</span>
+          </div>
+
+          <div class="head-block">
+            <div class="headline">61 项绘图工具与 8 语种字体生态</div>
+            <div class="sub">以 Skill 接入 Codex / Claude Code，按画面目标与格式自动组合渲染链。</div>
+          </div>
+
+          <!-- 61 项工具分类柱状图 -->
+          <div class="box" style="padding:10px 13px; flex-shrink:0;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <span style="font-size:13.5px; font-weight:800; color:#141413;">61 项工具与技法分布（五大类）</span>
+              <span class="mono" style="font-size:12px; font-weight:800; color:#1B6B4A;">TOTAL = 61</span>
+            </div>
+            <svg viewBox="0 0 474 160" width="100%" style="display:block;">
+              ${[
+                ['排版、图表与图解', 19, 'HTML/CSS · Typst · TikZ · Matplotlib · D3 · Vega', '#1B6B4A'],
+                ['笔触、纹理与程序', 15, 'p5.brush · GLSL/WebGL · WGSL · Canvas 2D · NumPy', '#277D5B'],
+                ['路径与可编辑图稿', 14, 'SVG · Paper.js · Fabric.js · Konva · Illustrator', '#3E9272'],
+                ['3D 建模与光照', 8, 'Three.js · Blender · Mitsuba · POV-Ray · OpenSCAD', '#C45D28'],
+                ['合成、栅格与导出', 5, 'resvg · Cairo · Skia · ImageMagick · GIMP', '#57534E']
+              ].map(([name, val, tools, color], i) => {
+                const y = i * 32;
+                return `
+                  <text x="0" y="${y + 12}" font-size="13" font-weight="800" fill="#141413">${name}</text>
+                  <text x="122" y="${y + 12}" font-size="11.2" fill="#6B665F">${tools}</text>
+                  <rect x="0" y="${y + 17}" width="424" height="9" rx="2.5" fill="#F1EFEA"/>
+                  <rect x="0" y="${y + 17}" width="${Math.round((val / 19) * 424)}" height="9" rx="2.5" fill="${color}"/>
+                  <text x="472" y="${y + 25}" text-anchor="end" font-size="13" font-weight="800" fill="${color}" font-family="Consolas,monospace">${val} 项</text>
+                `;
+              }).join('')}
+            </svg>
+          </div>
+
+          <!-- 字体样张原图 -->
+          <div class="box" style="flex:1; display:flex; flex-direction:column; gap:6px; min-height:0; padding:10px 12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-shrink:0;">
+              <span style="font-size:13.5px; font-weight:800; color:#141413;">31 款字体资源 · 25 个家族 · 8 种语言</span>
+              <span class="mono" style="font-size:11.5px; color:#C45D28; font-weight:700;">中/日/韩/阿/英/法/西/俄</span>
+            </div>
+            <div style="flex:1; min-height:0; border-radius:4px; overflow:hidden; border:1px solid #ECEAE4; background:#FAF9F5;">
+              <img src="${M}font-specimens.png" style="width:100%; height:100%; object-fit:contain; display:block;" />
+            </div>
+          </div>
+
+          <!-- 极简接入条 -->
+          <div style="background:#EFECE6; border-left:4px solid #141413; padding:8px 12px; border-radius:0 5px 5px 0; font-size:12.5px; line-height:1.45; color:#1C1917; flex-shrink:0;">
+            <strong>开源协议与接入：</strong>Apache-2.0 协议开源，支持 Node.js 22+ 环境；在 Codex 或 Claude Code 中直接贴入仓库链接即可自动安装注册 Skill。
+          </div>
+
+          ${colophonBar()}
+        </div>
+      `,
+
+      // CARD 8: 核心洞察与未来研究方向
+      8: `
+        <div class="card">
+          <div class="topbar">
+            <span>07 · 总结与展望</span>
+            <span class="mono">08 / 08</span>
+          </div>
+
+          <div class="head-block">
+            <div class="headline">核心洞察与未来研究方向</div>
+          </div>
+
+          <!-- 上半区：3 条核心 Insight -->
+          <div class="box" style="padding:12px 14px; display:flex; flex-direction:column; gap:9px; flex-shrink:0;">
+            <div style="font-size:12px; font-weight:800; color:#1B6B4A; letter-spacing:1px;">KEY INSIGHTS · 核心洞察</div>
+
+            <div style="padding-bottom:8px; border-bottom:1px solid #F0EEE9;">
+              <div style="font-size:14.5px; font-weight:800; color:#141413;"><span class="mono" style="color:#1B6B4A; margin-right:6px;">01</span>从「像素抽卡」迈向「可编辑程序资产」</div>
+              <div style="font-size:13px; color:#4A4742; line-height:1.46; margin-top:2px;">原生代码画图天然保留图层、文字、数据与参数，让精确排版、科研制图与局部微调变得确定可控。</div>
+            </div>
+
+            <div style="padding-bottom:8px; border-bottom:1px solid #F0EEE9;">
+              <div style="font-size:14.5px; font-weight:800; color:#141413;"><span class="mono" style="color:#1B6B4A; margin-right:6px;">02</span>独立看图评审，补齐代码绘图的审美短板</div>
+              <div style="font-size:13px; color:#4A4742; line-height:1.46; margin-top:2px;">借助草稿比选与无偏见视觉评审闭环，Coding Agent 从“能画出图形”跨入“能打磨成完整作品”。</div>
+            </div>
+
+            <div>
+              <div style="font-size:14.5px; font-weight:800; color:#141413;"><span class="mono" style="color:#1B6B4A; margin-right:6px;">03</span>物理与几何计算，赋予画面可验证的精度</div>
+              <div style="font-size:13px; color:#4A4742; line-height:1.46; margin-top:2px;">先通过 3D 机位、IK 姿态、阴影投影与光学折射算清结构再落笔，大幅降低多物体交互穿帮率。</div>
+            </div>
+          </div>
+
+          <!-- 下半区：4 个未来研究方向 -->
+          <div style="flex:1; display:flex; flex-direction:column; gap:7px; min-height:0;">
+            <div style="font-size:12px; font-weight:800; color:#C45D28; letter-spacing:1px;">FUTURE DIRECTIONS · 未来研究方向</div>
+            <div style="flex:1; display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; gap:9px; min-height:0;">
+              <div class="box" style="padding:10px 12px; display:flex; flex-direction:column; justify-content:center;">
+                <div style="font-size:14px; font-weight:800; color:#141413;"><span class="mono" style="color:#C45D28; margin-right:5px;">01</span>代码 × 扩散混合管线</div>
+                <div style="font-size:12.5px; color:#4A4742; line-height:1.44; margin-top:3px;">代码锁定构图、文字与几何结构，扩散模型补强写实纹理与复杂光感。</div>
+              </div>
+              <div class="box" style="padding:10px 12px; display:flex; flex-direction:column; justify-content:center;">
+                <div style="font-size:14px; font-weight:800; color:#141413;"><span class="mono" style="color:#C45D28; margin-right:5px;">02</span>动态图形与交互延伸</div>
+                <div style="font-size:12.5px; color:#4A4742; line-height:1.44; margin-top:3px;">从静态 2K 图稿扩展至可调参数的科普动画、数据演示与交互网页。</div>
+              </div>
+              <div class="box" style="padding:10px 12px; display:flex; flex-direction:column; justify-content:center;">
+                <div style="font-size:14px; font-weight:800; color:#141413;"><span class="mono" style="color:#C45D28; margin-right:5px;">03</span>多轮评审提速与降本</div>
+                <div style="font-size:12.5px; color:#4A4742; line-height:1.44; margin-top:3px;">沉淀高频构图模板与视觉质检器，降低多轮重绘的 Token 与时间开销。</div>
+              </div>
+              <div class="box" style="padding:10px 12px; display:flex; flex-direction:column; justify-content:center;">
+                <div style="font-size:14px; font-weight:800; color:#141413;"><span class="mono" style="color:#C45D28; margin-right:5px;">04</span>垂直领域风格生态</div>
+                <div style="font-size:12.5px; color:#4A4742; line-height:1.44; margin-top:3px;">开放社区贡献医学解剖、顶会论文架构图与建筑立面等专用风格卡。</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="font-size:11.5px; color:#4A4742; flex-shrink:0;">
+            <strong style="color:#141413;">项目仓库：</strong><span class="mono" style="color:#1B6B4A;">github.com/Correr-Zhou/code2image-master</span>
+          </div>
+
+          ${colophonBar()}
+        </div>
+      `
+    };
+
+    const p = new URLSearchParams(location.search);
+    const id = Number(p.get('card') || 1);
+    document.getElementById('mount').innerHTML = cards[id] || cards[1];
+  </script>
+</body>
+</html>

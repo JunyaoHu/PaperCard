@@ -1,0 +1,9 @@
+{
+  "brandName": "Your Brand",
+  "brandTag": "AI Notes",
+  "logoSvgPath": "",
+  "logoHeight": 12.5,
+  "accentPrimary": "#1B6B4A",
+  "accentSecondary": "#C45D28",
+  "swipePrompt": "左滑查看 {count} 张解读 →"
+}

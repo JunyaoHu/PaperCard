@@ -1,0 +1,771 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>WeChat Card Renderer — Mobile Optimized</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 540px;
+      height: 720px;
+      overflow: hidden;
+      font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      background: #FAF9F6;
+    }
+    .card {
+      width: 540px;
+      height: 720px;
+      padding: 16px 20px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+      background: #FAF9F6;
+      color: #141413;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      color: #6B665F;
+      padding-bottom: 6px;
+      border-bottom: 1.5px solid #E5E2DC;
+      flex-shrink: 0;
+    }
+    .mono {
+      font-family: "Cascadia Mono", "Consolas", ui-monospace, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .head-block {
+      flex-shrink: 0;
+    }
+    .headline {
+      font-size: 26px;
+      font-weight: 800;
+      line-height: 1.22;
+      letter-spacing: -0.3px;
+      color: #141413;
+    }
+    .sub {
+      font-size: 14px;
+      line-height: 1.48;
+      color: #4A4742;
+      margin-top: 4px;
+    }
+    .kw-row {
+      display: flex;
+      gap: 7px;
+      margin-top: 7px;
+      flex-wrap: wrap;
+    }
+    .kw {
+      font-size: 13px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 4px;
+      border: 1px solid #D6D3CC;
+      color: #292724;
+      background: #FFFFFF;
+    }
+    .kw.code {
+      border-color: #B7D7C8;
+      color: #15593C;
+      background: #EEF6F2;
+    }
+    .kw.diff {
+      border-color: #EBC8B6;
+      color: #A84A1A;
+      background: #FDF3ED;
+    }
+    .img-box {
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid #DCD9D2;
+      background: #141413;
+      position: relative;
+    }
+    .img-box img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .img-cap {
+      position: absolute;
+      left: 7px;
+      bottom: 7px;
+      background: rgba(17, 18, 20, 0.84);
+      color: #FAF9F6;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 4px;
+    }
+    .strip-labels {
+      display: grid;
+      gap: 4px;
+      margin-bottom: 4px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #3F3C37;
+      text-align: center;
+    }
+    .colophon {
+      margin-top: auto;
+      padding-top: 7px;
+      border-top: 1px solid #E5E2DC;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: #7A756D;
+      line-height: 1.3;
+      flex-shrink: 0;
+    }
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .brand-tag {
+      font-size: 11px;
+      color: #7A756D;
+      padding-left: 6px;
+      border-left: 1px solid #D6D3CC;
+    }
+    .takeaway {
+      background: #EFECE6;
+      border-left: 4px solid #1B6B4A;
+      padding: 9px 12px;
+      font-size: 13.5px;
+      line-height: 1.48;
+      color: #1C1917;
+      border-radius: 0 5px 5px 0;
+      flex-shrink: 0;
+    }
+    .takeaway.diff {
+      border-left-color: #C45D28;
+    }
+    .takeaway.neutral {
+      border-left-color: #141413;
+    }
+    .chart-box {
+      background: #FFFFFF;
+      border: 1px solid #E5E2DC;
+      border-radius: 7px;
+      padding: 11px 13px;
+    }
+    .chart-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #141413;
+      margin-bottom: 7px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .legend {
+      display: flex;
+      gap: 11px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #4A4742;
+    }
+    .dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body>
+  <div id="mount"></div>
+
+  <script>
+    const M = './media/';
+
+    const P_VISION = "M5.0 4.5L4.1 5.0L4.7 6.0L114.0 119.0L115.0 119.3L131.3 6.0L131.0 4.5ZM160.0 4.8L157.0 5.7L153.5 9.0L151.2 22.0L152.0 22.9L168.0 22.9L170.0 22.4L173.2 19.0L175.3 5.0ZM274.0 4.8L271.0 5.8L267.7 9.0L265.6 21.0L266.0 22.9L282.0 22.9L284.9 22.0L287.0 19.8L288.1 17.0L289.5 5.0ZM213.0 28.7L205.0 30.9L196.5 36.0L191.0 42.0L186.7 51.0L186.0 57.0L186.7 63.0L188.6 68.0L191.0 71.5L196.0 76.1L212.0 84.6L215.8 89.0L215.4 93.0L214.2 95.0L212.0 97.3L210.0 98.2L204.0 99.2L195.0 97.7L189.0 97.7L185.0 99.9L181.9 103.0L178.7 110.0L179.7 112.0L186.0 116.0L194.0 118.2L202.0 118.8L211.0 118.2L215.0 117.3L224.0 113.3L229.3 109.0L234.3 103.0L238.4 93.0L238.9 83.0L238.3 80.0L235.2 74.0L228.9 68.0L211.0 58.1L209.3 56.0L208.8 53.0L211.0 48.9L215.0 46.8L218.0 46.4L229.0 48.6L232.0 48.3L234.0 47.2L238.4 42.0L241.2 35.0L234.0 30.6L231.0 29.7L225.0 28.6ZM337.0 28.9L329.0 30.7L322.0 33.8L316.0 37.8L309.5 44.0L304.8 50.0L300.6 58.0L297.7 67.0L296.9 74.0L296.7 83.0L297.7 91.0L300.7 99.0L304.0 104.0L310.0 110.4L314.0 113.3L323.0 117.2L328.0 118.2L338.0 118.2L348.0 116.2L355.0 113.3L362.0 108.7L369.0 101.6L374.0 94.0L378.2 84.0L380.3 73.0L380.3 61.0L378.4 52.0L376.2 47.0L371.3 40.0L365.8 35.0L358.0 30.7L348.0 28.5ZM412.0 28.7L405.6 32.0L403.0 35.0L401.7 38.0L390.4 118.0L392.0 118.8L407.0 118.3L410.6 116.0L413.2 113.0L415.3 104.0L421.1 61.0L423.5 58.0L431.0 51.5L437.0 48.6L442.0 48.1L446.0 48.7L449.0 50.8L451.1 54.0L452.5 59.0L452.5 64.0L446.4 118.0L448.0 118.8L469.0 118.4L476.0 56.0L475.3 46.0L472.0 38.0L468.5 34.0L464.0 30.7L456.0 28.6L447.0 28.4L438.0 30.6L434.0 32.6L429.0 35.6L421.0 42.0L420.8 39.0L422.4 29.0ZM155.0 31.8L150.0 35.2L148.8 37.0L147.9 41.0L137.6 115.0L137.4 118.0L138.0 119.2L147.0 118.3L153.0 115.2L159.3 108.0L161.4 102.0L171.2 32.0L170.0 31.5ZM269.0 31.9L265.4 34.0L262.7 38.0L251.7 117.0L252.0 119.2L261.0 118.3L267.0 115.4L273.0 108.8L275.2 104.0L276.1 100.0L285.4 32.0L284.0 31.5ZM339.9 48.0L348.0 48.7L353.0 51.3L355.7 54.0L359.4 60.0L360.6 66.0L360.6 72.0L359.3 79.0L357.4 84.0L352.5 91.0L349.0 94.3L344.0 97.3L335.0 99.2L327.0 97.4L323.3 95.0L320.5 92.0L318.6 89.0L316.6 83.0L316.5 73.0L318.7 65.0L321.4 60.0L325.5 55.0L333.0 49.6Z";
+    const P_AIGC = "M614.0 6.7L610.0 8.6L607.2 11.0L604.7 16.0L590.8 114.0L590.5 118.0L591.0 118.5L604.0 118.5L608.0 117.4L613.6 113.0L615.3 110.0L616.1 107.0L630.1 8.0L630.0 7.0L629.0 6.6ZM696.0 6.9L686.0 8.8L674.0 13.7L666.0 18.6L658.5 25.0L651.9 33.0L646.7 42.0L642.6 53.0L640.7 62.0L639.7 70.0L639.9 81.0L642.6 93.0L646.7 101.0L652.1 107.0L661.0 113.4L666.0 115.5L676.0 118.1L693.0 118.7L706.0 117.3L714.0 115.4L726.0 111.1L727.3 107.0L734.2 61.0L733.5 58.0L732.0 56.0L729.0 55.4L700.0 55.4L696.0 56.6L693.5 59.0L690.8 68.0L690.4 71.0L691.0 71.9L710.0 71.9L710.5 73.0L706.3 97.0L701.0 99.4L695.0 100.3L688.0 100.2L682.0 99.4L677.0 97.4L672.0 94.3L668.8 91.0L665.6 86.0L663.8 81.0L662.7 75.0L662.7 67.0L663.7 59.0L665.6 52.0L670.8 42.0L679.0 33.0L682.0 30.6L688.0 27.6L694.0 25.7L700.0 24.9L712.0 25.4L725.0 28.9L729.0 28.3L731.6 27.0L734.7 24.0L737.4 18.0L737.6 16.0L736.0 14.9L725.0 9.7L718.0 7.6L709.0 6.8ZM804.0 6.9L794.0 8.8L785.0 11.6L776.0 15.9L765.0 23.9L756.4 33.0L751.5 41.0L747.5 51.0L745.7 60.0L745.6 74.0L746.8 82.0L751.0 92.9L756.4 101.0L764.0 108.2L772.0 113.1L780.0 116.2L790.0 118.3L802.0 118.5L814.0 117.3L829.0 113.4L836.0 110.5L837.3 109.0L836.5 103.0L834.7 100.0L830.0 96.0L827.0 94.8L822.0 94.7L812.0 97.2L801.0 98.4L790.0 97.2L783.0 94.4L780.0 92.4L774.7 87.0L770.7 79.0L769.4 69.0L770.6 58.0L772.7 52.0L775.5 47.0L785.0 35.8L793.0 30.8L802.0 27.8L811.0 26.5L823.0 26.5L833.0 27.4L837.0 26.4L840.0 24.6L843.4 21.0L846.3 12.0L846.0 10.3L845.0 9.7L828.0 6.8L817.0 6.4ZM576.0 7.8L490.9 117.0L489.5 119.0L490.0 119.5L560.0 119.5L560.9 119.0L576.3 9.0Z";
+
+    function brandLogoSVG(height = 12.5) {
+      const w = (height * 852 / 124).toFixed(1);
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 852 124" width="${w}" height="${height}" style="display:block; opacity:0.86;" fill="none"><path fill-rule="evenodd" fill="#7637FC" d="${P_VISION}"/><path fill-rule="evenodd" fill="#319184" d="${P_AIGC}"/></svg>`;
+    }
+
+    function colophonBar(rightText) {
+      return `
+        <div class="colophon">
+          <div class="brand-mark">
+            ${brandLogoSVG(12.5)}
+            <span class="brand-tag">公众号</span>
+          </div>
+          <span>${rightText}</span>
+        </div>
+      `;
+    }
+
+    const cards = {
+      // CARD 1: 封面卡（大号易读标题 + 醒目 TL;DR + 2x2 大图满铺）
+      1: `
+        <div class="card">
+          <div class="topbar">
+            <span>NVLABS · SANA RESEARCH</span>
+            <span class="mono">01 / 08</span>
+          </div>
+
+          <div class="head-block">
+            <div style="font-size:12px; font-weight:800; color:#1B6B4A; letter-spacing:1px;">
+              FABLE 5.2 × VIDEO DIFFUSION
+            </div>
+            <div class="headline" style="font-size:33px; line-height:1.2; margin-top:5px;">LLM 能否取代<br/>视频 Diffusion Model？</div>
+            <div class="sub" style="font-size:14px; margin-top:6px;">NVIDIA Research（Sana 团队）多任务实测 Fable 5.2，对比基于代码的视频生成与扩散模型。</div>
+          </div>
+
+          <div style="background:#EFECE6; border-left:4px solid #1B6B4A; padding:10px 13px; border-radius:0 6px 6px 0; flex-shrink:0;">
+            <div class="mono" style="font-size:11.5px; font-weight:800; color:#1B6B4A; letter-spacing:1px; margin-bottom:3px;">TL;DR</div>
+            <div style="font-size:14px; line-height:1.5; color:#141413;">
+              LLM 无法彻底取代扩散，但正接管<strong>结构与精确控制</strong>；扩散守住<strong>写实、动态与新视角</strong>。未来是双向协同。
+            </div>
+          </div>
+
+          <div style="flex:1; display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; gap:9px; min-height:0;">
+            <div class="img-box">
+              <img src="${M}first-light.jpg" />
+              <span class="img-cap">游戏与交互世界</span>
+            </div>
+            <div class="img-box">
+              <img src="${M}coffee.jpg" />
+              <span class="img-cap">代码渲染 CG 短片</span>
+            </div>
+            <div class="img-box">
+              <img src="${M}paris.jpg" />
+              <span class="img-cap">开放城市构建</span>
+            </div>
+            <div class="img-box">
+              <img src="${M}pomegranate.jpg" />
+              <span class="img-cap">程序化油画笔触</span>
+            </div>
+          </div>
+
+          ${colophonBar('<span class="mono" style="color:#1B6B4A; font-size:12px; font-weight:700;">左滑查看 8 张解读 →</span>')}
+        </div>
+      `,
+
+      // CARD 2: Fable 5.2 实测能力
+      2: `
+        <div class="card">
+          <div class="topbar">
+            <span>01 · 实测起点</span>
+            <span class="mono">02 / 08</span>
+          </div>
+
+          <div class="head-block">
+            <div class="headline">Fable 5.2 用代码能生成什么？</div>
+            <div class="sub">不止还原画面，而是把场景、物理与规则写成可运行程序。</div>
+          </div>
+
+          <div style="flex:1; display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; gap:10px; min-height:0;">
+            <div style="background:#FFFFFF; border:1px solid #E5E2DC; border-radius:7px; overflow:hidden; display:flex; flex-direction:column;">
+              <div style="flex:1; min-height:0; overflow:hidden;"><img src="${M}scene-classroom.jpg" style="width:100%;height:100%;object-fit:cover;display:block;"/></div>
+              <div style="padding:9px 11px; flex-shrink:0;">
+                <div style="font-size:14.5px; font-weight:800; color:#141413;">3D 场景与相机重建</div>
+                <div style="font-size:12.5px; color:#4A4742; margin-top:3px; line-height:1.4;">相机误差 <b style="color:#1B6B4A;">0.7%</b>，可自由换机位</div>
+              </div>
+            </div>
+
+            <div style="background:#FFFFFF; border:1px solid #E5E2DC; border-radius:7px; overflow:hidden; display:flex; flex-direction:column;">
+              <div style="flex:1; min-height:0; overflow:hidden;"><img src="${M}game-rebuild-3d.jpg" style="width:100%;height:100%;object-fit:cover;display:block;"/></div>
+              <div style="padding:9px 11px; flex-shrink:0;">
+                <div style="font-size:14.5px; font-weight:800; color:#141413;">录屏重建可玩 3D 游戏</div>
+                <div style="font-size:12.5px; color:#4A4742; margin-top:3px; line-height:1.4;">速度相关 <b style="color:#1B6B4A;">0.97</b>，响应新操作</div>
+              </div>
+            </div>
+
+            <div style="background:#FFFFFF; border:1px solid #E5E2DC; border-radius:7px; overflow:hidden; display:flex; flex-direction:column;">
+              <div style="flex:1; min-height:0; overflow:hidden;"><img src="${M}newtons-cradle.jpg" style="width:100%;height:100%;object-fit:cover;display:block;"/></div>
+              <div style="padding:9px 11px; flex-shrink:0;">
+                <div style="font-size:14.5px; font-weight:800; color:#141413;">物理动力学仿真</div>
+                <div style="font-size:12.5px; color:#4A4742; margin-top:3px; line-height:1.4;">6 参数预测后续 <b style="color:#1B6B4A;">8/8</b> 次碰撞</div>
+              </div>
+            </div>
+
+            <div style="background:#FFFFFF; border:1px solid #E5E2DC; border-radius:7px; overflow:hidden; display:flex; flex-direction:column;">
+              <div style="flex:1; min-height:0; overflow:hidden;"><img src="${M}coffee.jpg" style="width:100%;height:100%;object-fit:cover;display:block;"/></div>
+              <div style="padding:9px 11px; flex-shrink:0;">
+                <div style="font-size:14.5px; font-weight:800; color:#141413;">代码驱动 CG 短片</div>
+                <div style="font-size:12.5px; color:#4A4742; margin-top:3px; line-height:1.4;">显式控镜头、光照与剧本</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="takeaway">
+            <strong>范式差异：</strong>扩散直接出像素；LLM 输出可改、可复用的代码资产。
+          </div>
+
+          ${colophonBar('Can LLMs Replace Video Diffusion Models?')}
+        </div>
+      `,
+
+      // CARD 3: 代码生成的优势
+      3: `
+        <div class="card">
+          <div class="topbar">
+            <span>02 · 代码生成的优势</span>
+            <span class="mono">03 / 08</span>
+          </div>
+
+          <div class="head-block">
+            <div class="headline">基于代码的视频生成强在哪？</div>
+            <div class="kw-row">
+              <span class="kw code">精确控制</span>
+              <span class="kw code">指令遵循</span>
+              <span class="kw code">结构一致性</span>
+              <span class="kw code">可编辑性</span>
+            </div>
+          </div>
+
+          <div style="flex-shrink:0;">
+            <div style="font-size:13.5px; font-weight:800; color:#141413; margin-bottom:4px;">
+              实测：放下木箱离开再返回，谁记住了场景？
+            </div>
+            <div class="strip-labels" style="grid-template-columns:1fr 1fr 1fr;">
+              <span style="color:#1B6B4A;">Fable 5.2（保留）</span>
+              <span style="color:#A84A1A;">H3 A（场景错位）</span>
+              <span style="color:#A84A1A;">H3 B（木箱丢失）</span>
+            </div>
+            <div class="img-box" style="height:192px;">
+              <img src="${M}game-revisit-start-return.jpg" style="object-fit:fill;" />
+              <span class="img-cap" style="top:7px; bottom:auto; left:7px;">上：出发</span>
+              <span class="img-cap" style="bottom:7px; left:7px;">下：返回</span>
+            </div>
+          </div>
+
+          <div class="chart-box" style="flex:1; display:flex; flex-direction:column; justify-content:center;">
+            <div class="chart-title">
+              <span>可控性核心指标实测</span>
+              <div class="legend">
+                <span><i class="dot" style="background:#1B6B4A;"></i>Fable 5.2</span>
+                <span><i class="dot" style="background:#C45D28;"></i>MiniMax H3</span>
+              </div>
+            </div>
+            <svg viewBox="0 0 474 186" width="100%" style="display:block;">
+              <text x="0" y="16" font-size="13.5" font-weight="700" fill="#1C1917">10 个定时动作准时完成率</text>
+              <rect x="0" y="24" width="376" height="14" rx="3" fill="#F1EFEA"/>
+              <rect x="0" y="24" width="376" height="14" rx="3" fill="#1B6B4A"/>
+              <text x="386" y="36" font-size="14" font-weight="800" fill="#1B6B4A" font-family="Consolas,monospace">10/10</text>
+              <rect x="0" y="42" width="376" height="14" rx="3" fill="#F1EFEA"/>
+              <rect x="0" y="42" width="188" height="14" rx="3" fill="#C45D28"/>
+              <text x="386" y="54" font-size="14" font-weight="800" fill="#C45D28" font-family="Consolas,monospace">5/10</text>
+
+              <text x="0" y="81" font-size="13.5" font-weight="700" fill="#1C1917">返回场景空间一致性（SSIM）</text>
+              <rect x="0" y="89" width="376" height="14" rx="3" fill="#F1EFEA"/>
+              <rect x="0" y="89" width="323" height="14" rx="3" fill="#1B6B4A"/>
+              <text x="386" y="101" font-size="14" font-weight="800" fill="#1B6B4A" font-family="Consolas,monospace">0.86</text>
+              <rect x="0" y="107" width="376" height="14" rx="3" fill="#F1EFEA"/>
+              <rect x="0" y="107" width="152" height="14" rx="3" fill="#C45D28"/>
+              <text x="386" y="119" font-size="14" font-weight="800" fill="#C45D28" font-family="Consolas,monospace">0.26–0.55</text>
+
+              <text x="0" y="146" font-size="13.5" font-weight="700" fill="#1C1917">《Last Train》6 镜头一致性盲评（0–10）</text>
+              <rect x="0" y="154" width="376" height="14" rx="3" fill="#F1EFEA"/>
+              <rect x="0" y="154" width="312" height="14" rx="3" fill="#1B6B4A"/>
+              <text x="386" y="166" font-size="14" font-weight="800" fill="#1B6B4A" font-family="Consolas,monospace">8.3</text>
+              <rect x="0" y="172" width="376" height="14" rx="3" fill="#F1EFEA"/>
+              <rect x="0" y="172" width="162" height="14" rx="3" fill="#C45D28"/>
+              <text x="386" y="184" font-size="14" font-weight="800" fill="#C45D28" font-family="Consolas,monospace">4.3</text>
+            </svg>
+          </div>
+
+          <div class="takeaway">
+            <strong>核心优势：</strong>脚底滑移 <span class="mono">&lt;0.001 cm</span>，多机位物理完全同步，告别“转头忘景”。
+          </div>
+
+          ${colophonBar('Can LLMs Replace Video Diffusion Models?')}
+        </div>
+      `,
+
+      // CARD 4: 仍离不开扩散模型的任务
+      4: `
+        <div class="card">
+          <div class="topbar">
+            <span>03 · 扩散模型的护城河</span>
+            <span class="mono">04 / 08</span>
+          </div>
+
+          <div class="head-block">
+            <div class="headline">哪些任务离不开扩散模型？</div>
+            <div class="kw-row">
+              <span class="kw diff">视觉真实感</span>
+              <span class="kw diff">复杂动态</span>
+              <span class="kw diff">新视角生成</span>
+            </div>
+          </div>
+
+          <div style="flex:1; display:flex; flex-direction:column; gap:9px; min-height:0;">
+            <div>
+              <div class="strip-labels" style="grid-template-columns:1fr 1fr;">
+                <span style="color:#A84A1A;">Sora 扩散：水花光影逼真</span>
+                <span style="color:#1B6B4A;">Fable 代码：结构清但偏 CG</span>
+              </div>
+              <div class="img-box" style="height:128px;">
+                <img src="${M}coffee-ships.jpg" />
+              </div>
+            </div>
+
+            <div>
+              <div class="strip-labels" style="grid-template-columns:1fr 1fr 1fr;">
+                <span>Fable 写实 4.8</span>
+                <span>Fable 动漫 6.3</span>
+                <span style="color:#A84A1A;">H3 扩散 8.3</span>
+              </div>
+              <div class="img-box" style="height:108px;">
+                <img src="${M}story-script.jpg" />
+              </div>
+            </div>
+
+            <div style="flex:1; display:flex; flex-direction:column; min-height:0;">
+              <div style="font-size:13px; font-weight:800; color:#141413; margin-bottom:4px;">
+                单张正面图生成 90° 侧脸（SFace 身份相似度）
+              </div>
+              <div style="flex:1; display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; min-height:0;">
+                <div class="img-box">
+                  <img src="${M}reference.jpg" style="object-position:center 18%;" />
+                  <span class="img-cap">输入正面</span>
+                </div>
+                <div class="img-box">
+                  <img src="${M}three-090.jpg" style="object-position:center 18%;" />
+                  <span class="img-cap">代码 0.196</span>
+                </div>
+                <div class="img-box" style="border-color:#C45D28;">
+                  <img src="${M}qwen-090.jpg" style="object-position:center 18%;" />
+                  <span class="img-cap" style="background:rgba(196,93,40,0.92);">扩散 0.414</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="takeaway diff">
+            <strong>瓶颈：</strong>遇到遮挡、背面与皮肤流体细节，代码很难凭空补齐视觉先验。
+          </div>
+
+          ${colophonBar('Can LLMs Replace Video Diffusion Models?')}
+        </div>
+      `,
+
+      // CARD 5: 算力扩展曲线（大字号高清晰折线图 + 4 个大数字成本卡）
+      5: `
+        <div class="card">
+          <div class="topbar">
+            <span>04 · 效率与扩展边界</span>
+            <span class="mono">05 / 08</span>
+          </div>
+
+          <div class="head-block">
+            <div class="headline">堆算力迭代，能追平扩散吗？</div>
+            <div class="sub">多轮代码迭代成本（$0→$700）与盲评真实度曲线，虚线为扩散基线。</div>
+          </div>
+
+          <div class="chart-box" style="flex:1; display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <div class="chart-title" style="margin-bottom:5px;">
+                <span>算力投入 vs 真实度盲评（0–10）</span>
+                <span style="font-size:11.5px; color:#6B665F; font-weight:600;">实线=代码 · 虚线=扩散</span>
+              </div>
+              <div class="legend" style="margin-bottom:4px; gap:10px; flex-wrap:wrap;">
+                <span><i class="dot" style="background:#1B6B4A;"></i>物理 (~$60)</span>
+                <span><i class="dot" style="background:#2563EB;"></i>表情 (~$100)</span>
+                <span><i class="dot" style="background:#D97706;"></i>动作 (~$200)</span>
+                <span><i class="dot" style="background:#B91C1C;"></i>未观测侧脸</span>
+              </div>
+            </div>
+            <svg viewBox="0 0 472 344" width="100%" style="display:block; margin-top:4px;">
+              <line x1="78" y1="16" x2="460" y2="16" stroke="#ECEAE4" stroke-width="1"/>
+              <text x="70" y="21" text-anchor="end" font-size="12.5" fill="#6B665F">10 难辨真假</text>
+              <line x1="78" y1="74" x2="460" y2="74" stroke="#ECEAE4" stroke-width="1"/>
+              <text x="70" y="79" text-anchor="end" font-size="12.5" fill="#6B665F">8 细微差异</text>
+              <line x1="78" y1="132" x2="460" y2="132" stroke="#C8C4BC" stroke-width="1.2" stroke-dasharray="3,2"/>
+              <text x="70" y="137" text-anchor="end" font-size="12.5" fill="#1C1917" font-weight="700">6 偏CG感</text>
+              <line x1="78" y1="190" x2="460" y2="190" stroke="#ECEAE4" stroke-width="1"/>
+              <text x="70" y="195" text-anchor="end" font-size="12.5" fill="#6B665F">4 可辨走样</text>
+              <line x1="78" y1="248" x2="460" y2="248" stroke="#ECEAE4" stroke-width="1"/>
+              <text x="70" y="253" text-anchor="end" font-size="12.5" fill="#6B665F">2 勉强相关</text>
+
+              <line x1="78" y1="296" x2="460" y2="296" stroke="#141413" stroke-width="1.5"/>
+              <text x="78" y="316" text-anchor="middle" font-size="12.5" fill="#4A4742" font-family="Consolas,monospace">$0</text>
+              <text x="133" y="316" text-anchor="middle" font-size="12.5" fill="#4A4742" font-family="Consolas,monospace">$100</text>
+              <text x="188" y="316" text-anchor="middle" font-size="12.5" fill="#4A4742" font-family="Consolas,monospace">$200</text>
+              <text x="297" y="316" text-anchor="middle" font-size="12.5" fill="#4A4742" font-family="Consolas,monospace">$400</text>
+              <text x="458" y="316" text-anchor="end" font-size="12.5" fill="#4A4742" font-family="Consolas,monospace">$700</text>
+              <text x="269" y="337" text-anchor="middle" font-size="12.5" fill="#6B665F">单任务累计迭代算力花费</text>
+
+              <line x1="78" y1="86" x2="460" y2="86" stroke="#B91C1C" stroke-width="1.7" stroke-dasharray="6,4" opacity="0.9"/>
+              <text x="458" y="66" text-anchor="end" font-size="12.5" fill="#B91C1C" font-weight="800">扩散基线：侧脸 7.6 · 动作 7.4</text>
+              <line x1="78" y1="92" x2="460" y2="92" stroke="#D97706" stroke-width="1.7" stroke-dasharray="6,4" opacity="0.9"/>
+              <line x1="78" y1="120" x2="460" y2="120" stroke="#2563EB" stroke-width="1.3" stroke-dasharray="4,4" opacity="0.7"/>
+              <line x1="78" y1="126" x2="460" y2="126" stroke="#1B6B4A" stroke-width="1.3" stroke-dasharray="4,4" opacity="0.7"/>
+
+              <path d="M 78 296 C 88 182, 98 134, 112 124 L 460 122" fill="none" stroke="#1B6B4A" stroke-width="3.2"/>
+              <path d="M 78 296 C 96 212, 116 148, 140 138 L 460 137" fill="none" stroke="#2563EB" stroke-width="3.2"/>
+              <path d="M 78 296 C 106 232, 142 172, 192 155 L 460 154" fill="none" stroke="#D97706" stroke-width="3.2"/>
+              <path d="M 78 296 C 156 260, 274 220, 460 198" fill="none" stroke="#B91C1C" stroke-width="3.4"/>
+              <text x="458" y="256" text-anchor="end" font-size="13" fill="#B91C1C" font-weight="800">未观测侧脸：$700 仍远低于扩散</text>
+            </svg>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:7px; flex-shrink:0;">
+            <div style="background:#FFFFFF; border:1px solid #E5E2DC; border-radius:6px; padding:8px 9px;">
+              <div style="font-size:11.5px; color:#5E5A54; font-weight:600;">交互游戏</div>
+              <div class="mono" style="font-size:19px; font-weight:800; color:#1B6B4A; margin-top:2px;">$44</div>
+            </div>
+            <div style="background:#FFFFFF; border:1px solid #E5E2DC; border-radius:6px; padding:8px 9px;">
+              <div style="font-size:11.5px; color:#5E5A54; font-weight:600;">单张人脸</div>
+              <div class="mono" style="font-size:19px; font-weight:800; color:#C45D28; margin-top:2px;">≥$93</div>
+            </div>
+            <div style="background:#FFFFFF; border:1px solid #E5E2DC; border-radius:6px; padding:8px 9px;">
+              <div style="font-size:11.5px; color:#5E5A54; font-weight:600;">剧本短片</div>
+              <div class="mono" style="font-size:19px; font-weight:800; color:#B91C1C; margin-top:2px;">≥$853</div>
+            </div>
+            <div style="background:#FFFFFF; border:1px solid #E5E2DC; border-radius:6px; padding:8px 9px;">
+              <div style="font-size:11.5px; color:#5E5A54; font-weight:600;">扩散 1 分钟</div>
+              <div class="mono" style="font-size:19px; font-weight:800; color:#141413; margin-top:2px;">$4.8</div>
+            </div>
+          </div>
+
+          <div class="takeaway neutral">
+            <strong>结论：</strong>可参数化任务迭代见效快；缺失视觉先验单靠烧算力难突破。
+          </div>
+
+          ${colophonBar('Can LLMs Replace Video Diffusion Models?')}
+        </div>
+      `,
+
+      // CARD 6: 两种方式如何优势互补（3 组实图紧凑满铺 + 大字标题）
+      6: `
+        <div class="card">
+          <div class="topbar">
+            <span>05 · 优势互补</span>
+            <span class="mono">06 / 08</span>
+          </div>
+
+          <div class="head-block">
+            <div class="headline">两种方式如何优势互补？</div>
+            <div style="display:grid; grid-template-columns:1fr auto 1fr auto 1fr; align-items:center; gap:5px; margin-top:7px; background:#FFFFFF; border:1px solid #E5E2DC; border-radius:6px; padding:7px 10px; text-align:center;">
+              <div style="font-size:13.5px; font-weight:800; color:#1B6B4A;">代码引导扩散</div>
+              <div class="mono" style="color:#A8A29E; font-size:15px;">→</div>
+              <div style="font-size:13.5px; font-weight:800; color:#C45D28;">视觉反馈</div>
+              <div class="mono" style="color:#A8A29E; font-size:15px;">→</div>
+              <div style="font-size:13.5px; font-weight:800; color:#141413;">迭代优化</div>
+            </div>
+          </div>
+
+          <div style="flex:1; display:flex; flex-direction:column; justify-content:space-between; gap:7px; min-height:0;">
+            <div>
+              <div style="font-size:13px; font-weight:800; color:#141413; margin-bottom:3px;">
+                ① 控运镜：代码轨迹引导扩散保持写实并精准环绕
+              </div>
+              <div class="strip-labels" style="grid-template-columns:1fr 1fr 1fr;">
+                <span style="color:#1B6B4A;">Fable 轨迹</span>
+                <span>H3 原生</span>
+                <span style="color:#C45D28;">H3 + 代码引导</span>
+              </div>
+              <div class="img-box" style="height:102px;">
+                <img src="${M}orbit-hybrid.jpg" style="object-fit:fill;" />
+              </div>
+            </div>
+
+            <div>
+              <div style="font-size:13px; font-weight:800; color:#141413; margin-bottom:3px;">
+                ② 控动作：无贴图灰模引导扩散精准还原越墙动作
+              </div>
+              <div class="strip-labels" style="grid-template-columns:1fr 1fr 1fr;">
+                <span style="color:#1B6B4A;">Fable 灰模引导</span>
+                <span style="color:#C45D28;">H3 引导 · A</span>
+                <span style="color:#C45D28;">H3 引导 · B</span>
+              </div>
+              <div class="img-box" style="height:98px;">
+                <img src="${M}game-action-guided.jpg" style="object-fit:fill;" />
+              </div>
+            </div>
+
+            <div>
+              <div style="font-size:13px; font-weight:800; color:#141413; margin-bottom:3px;">
+                ③ 反向反馈：扩散画面回喂代码，显著提升材质打光
+              </div>
+              <div class="strip-labels" style="grid-template-columns:1fr 1fr;">
+                <span>无反馈（第 2 轮）</span>
+                <span style="color:#1B6B4A;">吸收 H3 反馈（第 2 轮）</span>
+              </div>
+              <div class="img-box" style="height:136px;">
+                <img src="${M}story-h3-rounds.jpg" />
+              </div>
+            </div>
+          </div>
+
+          <div class="takeaway">
+            <strong>双向闭环：</strong>代码保结构与动作，扩散补写实与反馈，效率远超单边硬卷。
+          </div>
+
+          ${colophonBar('Can LLMs Replace Video Diffusion Models?')}
+        </div>
+      `,
+
+      // CARD 7: 创作者选型图谱（超大清晰柱状图 + 3 实景卡）
+      7: `
+        <div class="card">
+          <div class="topbar">
+            <span>06 · 创作者选型</span>
+            <span class="mono">07 / 08</span>
+          </div>
+
+          <div class="head-block">
+            <div class="headline">创作者该如何选择和结合？</div>
+            <div class="sub">博客给出 8 类视频的「代码 / 扩散 / 实拍」实操占比：</div>
+          </div>
+
+          <div class="chart-box" style="flex:1; display:flex; flex-direction:column; justify-content:space-between;">
+            <div class="chart-title">
+              <span>8 类视频工具占比图谱</span>
+              <div class="legend">
+                <span><i class="dot" style="background:#1B6B4A;"></i>代码</span>
+                <span><i class="dot" style="background:#C45D28;"></i>扩散</span>
+                <span><i class="dot" style="background:#64748B;"></i>实拍</span>
+              </div>
+            </div>
+            <svg viewBox="0 0 474 300" width="100%" style="display:block;">
+              ${[
+                ['动态图形', 100, 0, 0],
+                ['科普教学', 100, 0, 0],
+                ['游戏交互', 75, 25, 0],
+                ['视觉特效', 75, 25, 0],
+                ['产品广告', 75, 25, 0],
+                ['动画影片', 50, 50, 0],
+                ['真人短剧', 25, 75, 0],
+                ['新闻纪录', 10, 0, 90]
+              ].map(([name, c, d, f], idx) => {
+                const y = idx * 37 + 4;
+                const W = 248;
+                const x0 = 78;
+                const wc = W * c / 100;
+                const wd = W * d / 100;
+                const wf = W * f / 100;
+                const label = f > 0 ? `${c}%代码 · ${f}%实拍` : (d > 0 ? `${c}%代码 · ${d}%扩散` : `100%代码`);
+                return `
+                  <text x="70" y="${y + 20}" text-anchor="end" font-size="14" font-weight="800" fill="#1C1917">${name}</text>
+                  ${wc > 0 ? `<rect x="${x0}" y="${y + 3}" width="${wc}" height="23" rx="3" fill="#1B6B4A"/>` : ''}
+                  ${wd > 0 ? `<rect x="${x0 + wc + 2}" y="${y + 3}" width="${wd - 2}" height="23" rx="3" fill="#C45D28"/>` : ''}
+                  ${wf > 0 ? `<rect x="${x0 + wc + 2}" y="${y + 3}" width="${wf - 2}" height="23" rx="3" fill="#64748B"/>` : ''}
+                  <text x="${x0 + W + 9}" y="${y + 20}" font-size="12.5" font-weight="700" fill="#4A4742" font-family="Consolas,monospace">${label}</text>
+                `;
+              }).join('')}
+            </svg>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; flex-shrink:0;">
+            <div style="background:#FFFFFF; border:1px solid #E5E2DC; border-radius:6px; overflow:hidden;">
+              <div style="height:88px; overflow:hidden;"><img src="${M}game-animation.jpg" style="width:100%;height:100%;object-fit:cover;display:block;"/></div>
+              <div style="padding:7px 8px;">
+                <div style="font-size:13px; font-weight:800; color:#1B6B4A;">代码 · 动画游戏</div>
+                <div style="font-size:11.5px; color:#5E5A54; margin-top:2px;">强一致、易交互</div>
+              </div>
+            </div>
+            <div style="background:#FFFFFF; border:1px solid #E5E2DC; border-radius:6px; overflow:hidden;">
+              <div style="height:88px; overflow:hidden;"><img src="${M}live-action-dramas.jpg" style="width:100%;height:100%;object-fit:cover;display:block;"/></div>
+              <div style="padding:7px 8px;">
+                <div style="font-size:13px; font-weight:800; color:#C45D28;">扩散 · 真人短剧</div>
+                <div style="font-size:11.5px; color:#5E5A54; margin-top:2px;">强神态与光影</div>
+              </div>
+            </div>
+            <div style="background:#FFFFFF; border:1px solid #E5E2DC; border-radius:6px; overflow:hidden;">
+              <div style="height:88px; overflow:hidden;"><img src="${M}documentaries.jpg" style="width:100%;height:100%;object-fit:cover;display:block;"/></div>
+              <div style="padding:7px 8px;">
+                <div style="font-size:13px; font-weight:800; color:#475569;">实拍 · 新闻纪实</div>
+                <div style="font-size:11.5px; color:#5E5A54; margin-top:2px;">实拍 + 代码剪辑</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="takeaway neutral">
+            <strong>原则：</strong>按镜头分工——代码定结构，扩散保写实，实拍守真实。
+          </div>
+
+          ${colophonBar('Can LLMs Replace Video Diffusion Models?')}
+        </div>
+      `,
+
+      // CARD 8: 核心洞察与未来研究方向（手机大字版，高密度满铺）
+      8: `
+        <div class="card">
+          <div class="topbar">
+            <span>07 · 总结与展望</span>
+            <span class="mono">08 / 08</span>
+          </div>
+
+          <div class="head-block">
+            <div class="headline">核心洞察与未来研究方向</div>
+          </div>
+
+          <!-- 上半区：3 条核心 Insight -->
+          <div style="background:#FFFFFF; border:1px solid #E5E2DC; border-radius:7px; padding:12px 14px; display:flex; flex-direction:column; gap:9px;">
+            <div style="font-size:12px; font-weight:800; color:#1B6B4A; letter-spacing:1px;">KEY INSIGHTS · 核心洞察</div>
+
+            <div style="padding-bottom:8px; border-bottom:1px solid #F0EEE9;">
+              <div style="font-size:14.5px; font-weight:800; color:#141413;"><span class="mono" style="color:#1B6B4A; margin-right:6px;">01</span>本质分歧：构造「机制」vs 学习「结果」</div>
+              <div style="font-size:13px; color:#4A4742; line-height:1.48; margin-top:2px;">代码显式建模物理与运镜，赢在可控一致；扩散从数据学视觉结果，赢在复杂写实先验。</div>
+            </div>
+
+            <div style="padding-bottom:8px; border-bottom:1px solid #F0EEE9;">
+              <div style="font-size:14.5px; font-weight:800; color:#141413;"><span class="mono" style="color:#1B6B4A; margin-right:6px;">02</span>Test-Time Scaling 存在先验天花板</div>
+              <div style="font-size:13px; color:#4A4742; line-height:1.48; margin-top:2px;">参数化任务靠迭代见效极快；缺失视觉信息（遮挡、侧脸、微纹理）单靠烧算力难突破。</div>
+            </div>
+
+            <div>
+              <div style="font-size:14.5px; font-weight:800; color:#141413;"><span class="mono" style="color:#1B6B4A; margin-right:6px;">03</span>视频正从「纯像素」走向「程序化资产」</div>
+              <div style="font-size:13px; color:#4A4742; line-height:1.48; margin-top:2px;">LLM 可反编译可编辑场景与可玩游戏，也能检索剪辑实拍素材，不必每次重绘像素。</div>
+            </div>
+          </div>
+
+          <!-- 下半区：4 个未来研究方向 -->
+          <div style="flex:1; display:flex; flex-direction:column; gap:7px; min-height:0;">
+            <div style="font-size:12px; font-weight:800; color:#C45D28; letter-spacing:1px;">FUTURE DIRECTIONS · 未来研究方向</div>
+            <div style="flex:1; display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; gap:9px; min-height:0;">
+              <div style="background:#FFFFFF; border:1px solid #E5E2DC; border-radius:7px; padding:10px 12px; display:flex; flex-direction:column; justify-content:center;">
+                <div style="font-size:14px; font-weight:800; color:#141413;"><span class="mono" style="color:#C45D28; margin-right:5px;">01</span>实时混合渲染</div>
+                <div style="font-size:12.5px; color:#4A4742; line-height:1.45; margin-top:3px;">代码控物理交互，流式扩散实时渲染写实外观。</div>
+              </div>
+              <div style="background:#FFFFFF; border:1px solid #E5E2DC; border-radius:7px; padding:10px 12px; display:flex; flex-direction:column; justify-content:center;">
+                <div style="font-size:14px; font-weight:800; color:#141413;"><span class="mono" style="color:#C45D28; margin-right:5px;">02</span>先验注入程序表示</div>
+                <div style="font-size:12.5px; color:#4A4742; line-height:1.45; margin-top:3px;">让神经先验直接生成可编辑 3D 资产、高斯与材质。</div>
+              </div>
+              <div style="background:#FFFFFF; border:1px solid #E5E2DC; border-radius:7px; padding:10px 12px; display:flex; flex-direction:column; justify-content:center;">
+                <div style="font-size:14px; font-weight:800; color:#141413;"><span class="mono" style="color:#C45D28; margin-right:5px;">03</span>Skill 沉淀与降本</div>
+                <div style="font-size:12.5px; color:#4A4742; line-height:1.45; margin-top:3px;">将多轮调优封装为复用技能，把小时级压至分钟级。</div>
+              </div>
+              <div style="background:#FFFFFF; border:1px solid #E5E2DC; border-radius:7px; padding:10px 12px; display:flex; flex-direction:column; justify-content:center;">
+                <div style="font-size:14px; font-weight:800; color:#141413;"><span class="mono" style="color:#C45D28; margin-right:5px;">04</span>统一符号-视觉世界</div>
+                <div style="font-size:12.5px; color:#4A4742; line-height:1.45; margin-top:3px;">融合长程因果推理与物理写实，走向可控世界模拟。</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="font-size:11.5px; color:#4A4742; flex-shrink:0;">
+            <strong style="color:#141413;">原文：</strong><span class="mono" style="color:#1B6B4A;">nvlabs.github.io/Sana/Can-LLMs-Replace-Video-Diffusion/</span>
+          </div>
+
+          ${colophonBar('Can LLMs Replace Video Diffusion Models?')}
+        </div>
+      `
+    };
+
+    const p = new URLSearchParams(location.search);
+    const id = Number(p.get('card') || 1);
+    document.getElementById('mount').innerHTML = cards[id] || cards[1];
+  </script>
+</body>
+</html>
+
